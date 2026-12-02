@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import {
   BaseController,
   DocumentExistsMiddleware,
+  PrivateRouteMiddleware,
   HttpError,
   HttpMethod,
   ValidateDtoMiddleware,
@@ -39,8 +40,8 @@ export class OfferController extends BaseController {
       method: HttpMethod.Post,
       handler: this.create,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateDtoMiddleware(CreateOfferDto),
-        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
     });
     this.addRoute({
@@ -57,6 +58,7 @@ export class OfferController extends BaseController {
       method: HttpMethod.Patch,
       handler: this.update,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new ValidateDtoMiddleware(UpdateOfferDto),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
@@ -66,7 +68,10 @@ export class OfferController extends BaseController {
       path: '/:offerId',
       method: HttpMethod.Delete,
       handler: this.delete,
-      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+      middlewares: [
+        new PrivateRouteMiddleware(),
+        new ValidateObjectIdMiddleware('offerId'),
+      ],
     });
     this.addRoute({
       path: '/premium/:city',
@@ -87,31 +92,35 @@ export class OfferController extends BaseController {
   public async index(
     {
       query: { limit },
+      tokenPayload,
     }: Request<unknown, unknown, unknown, { limit?: number }>,
     res: Response,
   ): Promise<void> {
-    const offers = await this.offerService.find(limit);
+    const userId = tokenPayload?.id;
+    const offers = await this.offerService.find(userId, limit);
 
-    // ToDo: сейчас в OfferShortRdo отсутствует поле isFavorite
     this.ok(res, fillDTO(OfferShortRdo, offers));
   }
 
   public async create(
-    { body }: CreateOfferRequest,
+    { body, tokenPayload }: CreateOfferRequest,
     res: Response,
   ): Promise<void> {
-    const result = await this.offerService.create(body);
+    const result = await this.offerService.create({
+      ...body,
+      author: tokenPayload.id,
+    });
     this.created(res, fillDTO(OfferRdo, result));
   }
 
   public async show(
-    { params }: Request<ParamOfferId>,
+    { params, tokenPayload }: Request<ParamOfferId>,
     res: Response,
   ): Promise<void> {
+    const userId = tokenPayload?.id;
     const { offerId } = params;
-    const offer = await this.offerService.findById(offerId);
+    const offer = await this.offerService.findById(offerId, userId);
 
-    // ToDo: сейчас в OfferRdo отсутствует поле isFavorite
     this.ok(res, fillDTO(OfferRdo, offer));
   }
 
@@ -137,6 +146,7 @@ export class OfferController extends BaseController {
   }
 
   public async getPremium(req: Request, res: Response): Promise<void> {
+    const userId = req.tokenPayload?.id;
     const { city } = req.params;
     const validatedCity = isCityName(city);
     if (!validatedCity) {
@@ -152,6 +162,7 @@ export class OfferController extends BaseController {
 
     const offer = await this.offerService.findPremiumByCity(
       validatedCity,
+      userId,
       limitNumber,
     );
 

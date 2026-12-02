@@ -4,6 +4,7 @@ import { FavoriteEntity } from './favorite.entity.js';
 import { inject, injectable } from 'inversify';
 import { Component } from '../../types/index.js';
 import { Logger } from '../../libs/logger/index.js';
+import { OfferEntity } from '../offer/offer.entity.js';
 
 @injectable()
 export class DefaultFavoriteService implements FavoriteService {
@@ -11,6 +12,8 @@ export class DefaultFavoriteService implements FavoriteService {
     @inject(Component.Logger) private readonly logger: Logger,
     @inject(Component.FavoriteModel)
     private readonly favoriteModel: types.ModelType<FavoriteEntity>,
+    @inject(Component.OfferModel)
+    private readonly offerModel: types.ModelType<OfferEntity>,
   ) {}
 
   public async create(
@@ -37,8 +40,22 @@ export class DefaultFavoriteService implements FavoriteService {
 
   public async findByUser(
     userId: string,
-  ): Promise<DocumentType<FavoriteEntity>[]> {
-    return this.favoriteModel.find({ userId }).populate('offerId').exec();
+  ): Promise<DocumentType<OfferEntity>[]> {
+    const favoriteDocs = await this.favoriteModel
+      .find({ userId })
+      .select('offerId')
+      .exec();
+
+    const offerIds = favoriteDocs.map((doc) => doc.offerId);
+
+    if (offerIds.length === 0) {
+      return [];
+    }
+
+    return this.offerModel
+      .find({ _id: { $in: offerIds } })
+      .populate('author')
+      .exec();
   }
 
   public async exists(userId: string, offerId: string): Promise<boolean> {

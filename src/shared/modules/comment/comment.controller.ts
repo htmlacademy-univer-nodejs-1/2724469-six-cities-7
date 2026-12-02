@@ -7,6 +7,7 @@ import {
   HttpMethod,
   ValidateDtoMiddleware,
   ValidateObjectIdMiddleware,
+  PrivateRouteMiddleware,
 } from '../../libs/rest/index.js';
 import { Component } from '../../types/index.js';
 import { Logger } from '../../libs/logger/index.js';
@@ -32,14 +33,18 @@ export default class CommentController extends BaseController {
       method: HttpMethod.Post,
       handler: this.create,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new ValidateDtoMiddleware(CreateCommentDto),
       ],
     });
   }
 
-  public async create(req: Request, res: Response): Promise<void> {
-    const { offerId } = req.params;
+  public async create(
+    { body, tokenPayload, params }: Request,
+    res: Response,
+  ): Promise<void> {
+    const { offerId } = params;
 
     if (!(await this.offerService.exists(offerId))) {
       throw new HttpError(
@@ -49,7 +54,10 @@ export default class CommentController extends BaseController {
       );
     }
 
-    const comment = await this.commentService.create(offerId, req.body);
+    const comment = await this.commentService.create(offerId, {
+      ...body,
+      userId: tokenPayload.id,
+    });
     await this.offerService.incCommentCount(offerId);
     await this.offerService.recalculateRating(offerId);
     this.created(res, fillDTO(CommentRdo, comment));
