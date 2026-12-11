@@ -15,7 +15,6 @@ import {
   IsDateString,
   IsEnum,
   IsInt,
-  IsMongoId,
   IsNumber,
   IsString,
   Max,
@@ -130,7 +129,6 @@ export class CreateOfferDto {
   })
   public amenities: Amenity[];
 
-  @IsMongoId({ message: CreateOfferValidationMessage.author.invalidId })
   public author: string;
 
   @ValidateNested()

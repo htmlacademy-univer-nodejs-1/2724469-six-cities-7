@@ -7,8 +7,11 @@ import { DocumentExists } from '../../types/index.js';
 
 export interface OfferService extends DocumentExists {
   create(dto: CreateOfferDto): Promise<DocumentType<OfferEntity>>;
-  findById(offerId: string): Promise<DocumentType<OfferEntity> | null>;
-  find(limit?: number): Promise<DocumentType<OfferEntity>[]>;
+  findById(
+    offerId: string,
+    userId?: string,
+  ): Promise<DocumentType<OfferEntity> | null>;
+  find(userId?: string, limit?: number): Promise<DocumentType<OfferEntity>[]>;
   deleteById(offerId: string): Promise<DocumentType<OfferEntity> | null>;
   updateById(
     offerId: string,
@@ -19,6 +22,7 @@ export interface OfferService extends DocumentExists {
   recalculateRating(offerId: string): Promise<void>;
   findPremiumByCity(
     city: CityName,
+    userId?: string,
     limit?: number,
   ): Promise<DocumentType<OfferEntity>[]>;
 }

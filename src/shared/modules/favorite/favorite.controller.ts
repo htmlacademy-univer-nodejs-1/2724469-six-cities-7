@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import {
   BaseController,
   DocumentExistsMiddleware,
+  PrivateRouteMiddleware,
   HttpError,
   HttpMethod,
   ValidateObjectIdMiddleware,
@@ -26,12 +27,18 @@ export class FavoriteController extends BaseController {
     super(logger);
     this.logger.info('Регистрация маршрутов для FavoriteController…');
 
-    this.addRoute({ path: '/', method: HttpMethod.Get, handler: this.index });
+    this.addRoute({
+      path: '/',
+      method: HttpMethod.Get,
+      handler: this.index,
+      middlewares: [new PrivateRouteMiddleware()],
+    });
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Post,
       handler: this.create,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
@@ -41,21 +48,25 @@ export class FavoriteController extends BaseController {
       method: HttpMethod.Delete,
       handler: this.delete,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
     });
   }
 
-  public async index({ body }: Request, res: Response): Promise<void> {
-    const { userId } = body;
+  public async index({ tokenPayload }: Request, res: Response): Promise<void> {
+    const userId = tokenPayload.id;
     const favorites = await this.favoriteService.findByUser(userId);
     const responseData = fillDTO(OfferShortRdo, favorites);
     this.ok(res, responseData);
   }
 
-  public async create({ body, params }: Request, res: Response): Promise<void> {
-    const { userId } = body;
+  public async create(
+    { params, tokenPayload }: Request,
+    res: Response,
+  ): Promise<void> {
+    const userId = tokenPayload.id;
     const { offerId } = params;
 
     const exists = await this.favoriteService.exists(userId, offerId);
@@ -71,8 +82,11 @@ export class FavoriteController extends BaseController {
     this.ok(res, { message: 'Объявление добавлено в избранное.' });
   }
 
-  public async delete({ body, params }: Request, res: Response): Promise<void> {
-    const { userId } = body;
+  public async delete(
+    { params, tokenPayload }: Request,
+    res: Response,
+  ): Promise<void> {
+    const userId = tokenPayload.id;
     const { offerId } = params;
 
     const exists = await this.favoriteService.exists(userId, offerId);

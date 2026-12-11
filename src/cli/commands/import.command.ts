@@ -28,6 +28,7 @@ import {
 import { Offer } from '../../shared/types/index.js';
 import chalk from 'chalk';
 import { CommentModel } from '../../shared/modules/comment/comment.entity.js';
+import { FavoriteModel } from '../../shared/modules/favorite/favorite.entity.js';
 
 export class ImportCommand implements Command {
   private userService: UserService;
@@ -45,6 +46,7 @@ export class ImportCommand implements Command {
       this.logger,
       OfferModel,
       CommentModel,
+      FavoriteModel,
     );
     this.userService = new DefaultUserService(this.logger, UserModel);
     this.databaseClient = new MongoDatabaseClient(this.logger);
