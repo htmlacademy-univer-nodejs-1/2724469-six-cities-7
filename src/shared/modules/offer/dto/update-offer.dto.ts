@@ -12,7 +12,6 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
-  IsDateString,
   IsEnum,
   IsInt,
   IsNumber,
@@ -72,13 +71,6 @@ export class UpdateOfferDto {
     message: CreateOfferValidationMessage.description.maxLength,
   })
   public description?: string;
-
-  @IsOptional()
-  @IsDateString(
-    {},
-    { message: CreateOfferValidationMessage.postDate.invalidFormat },
-  )
-  public postDate?: Date;
 
   @IsOptional()
   @IsEnum(getAllCityNames(), {
