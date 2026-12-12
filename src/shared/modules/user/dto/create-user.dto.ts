@@ -1,5 +1,5 @@
 import { getAllUserTypes, UserType } from '../../../types/index.js';
-import { IsEmail, IsEnum, IsString, Length, Matches } from 'class-validator';
+import { IsEmail, IsEnum, IsString, Length } from 'class-validator';
 import { CreateUserMessages } from './create-user.messages.js';
 import {
   MAX_NAME_LENGTH,
@@ -17,12 +17,6 @@ export class CreateUserDto {
 
   @IsEmail({}, { message: CreateUserMessages.email.invalidFormat })
   public email: string;
-
-  @IsString({ message: CreateUserMessages.avatarPath.invalidFormat })
-  @Matches(/\.(jpg|png)$/i, {
-    message: CreateUserMessages.avatarPath.invalidFormat,
-  })
-  public avatarPath: string;
 
   @IsString({ message: CreateUserMessages.password.invalidFormat })
   @Length(MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, {
